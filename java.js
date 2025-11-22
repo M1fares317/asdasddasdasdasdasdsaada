@@ -1,193 +1,146 @@
-import { Pane } from 'https://cdn.skypack.dev/tweakpane@4.0.4'
+const teamMembers = [
+	{ name: "Luffy", role: "Founder" },
+	{ name: "Monkey D. Luffy", role: "Creative Director" },
+	{ name: "Luffy chan", role: "Lead Developer" },
+	{ name: "Lucy", role: "UX Designer" },
+	{ name: "Luffy kun", role: "Marketing Manager" },
+	{ name: "Monkey chan", role: "Product Manager" }
+];
 
-const config = {
-  theme: 'system',
-  muted: false,
-  exploded: false,
-  one: {
-    travel: 26,
-    text: 'ok',
-    key: 'o',
-    hue: 114,
-    saturation: 1.4,
-    brightness: 1.2,
-    buttonElement: document.querySelector('#one'),
-    textElement: document.querySelector('#one .key__text'),
-  },
-  two: {
-    travel: 26,
-    text: 'go',
-    key: 'g',
-    hue: 0,
-    saturation: 0,
-    brightness: 1.4,
-    buttonElement: document.querySelector('#two'),
-    textElement: document.querySelector('#two .key__text'),
-  },
-  three: {
-    travel: 18,
-    text: 'create.',
-    key: 'Enter',
-    hue: 0,
-    saturation: 0,
-    brightness: 0.4,
-    buttonElement: document.querySelector('#three'),
-    textElement: document.querySelector('#three .key__text'),
-  },
+const cards = document.querySelectorAll(".card");
+const dots = document.querySelectorAll(".dot");
+const memberName = document.querySelector(".member-name");
+const memberRole = document.querySelector(".member-role");
+const upArrows = document.querySelectorAll(".nav-arrow.up");
+const downArrows = document.querySelectorAll(".nav-arrow.down");
+let currentIndex = 0;
+let isAnimating = false;
+
+function updateCarousel(newIndex) {
+	if (isAnimating) return;
+	isAnimating = true;
+
+	currentIndex = (newIndex + cards.length) % cards.length;
+
+	cards.forEach((card, i) => {
+		const offset = (i - currentIndex + cards.length) % cards.length;
+
+		card.classList.remove(
+			"center",
+			"up-1",
+			"up-2",
+			"down-1",
+			"down-2",
+			"hidden"
+		);
+
+		if (offset === 0) {
+			card.classList.add("center");
+		} else if (offset === 1) {
+			card.classList.add("down-1");
+		} else if (offset === 2) {
+			card.classList.add("down-2");
+		} else if (offset === cards.length - 1) {
+			card.classList.add("up-1");
+		} else if (offset === cards.length - 2) {
+			card.classList.add("up-2");
+		} else {
+			card.classList.add("hidden");
+		}
+	});
+
+	dots.forEach((dot, i) => {
+		dot.classList.toggle("active", i === currentIndex);
+	});
+
+	memberName.style.opacity = "0";
+	memberRole.style.opacity = "0";
+
+	setTimeout(() => {
+		memberName.textContent = teamMembers[currentIndex].name;
+		memberRole.textContent = teamMembers[currentIndex].role;
+		memberName.style.opacity = "1";
+		memberRole.style.opacity = "1";
+	}, 300);
+
+	setTimeout(() => {
+		isAnimating = false;
+	}, 800);
 }
 
-const clickAudio = new Audio(
-  'https://cdn.freesound.org/previews/378/378085_6260145-lq.mp3'
-)
-clickAudio.muted = config.muted
+upArrows.forEach(arrow => {
+	arrow.addEventListener("click", () => {
+		updateCarousel(currentIndex - 1);
+	});
+});
 
-const ctrl = new Pane({
-  title: 'config',
-  expanded: false,
-})
+downArrows.forEach(arrow => {
+	arrow.addEventListener("click", () => {
+		updateCarousel(currentIndex + 1);
+	});
+});
 
-const update = () => {
-  document.documentElement.dataset.theme = config.theme
+dots.forEach((dot, i) => {
+	dot.addEventListener("click", () => {
+		updateCarousel(i);
+	});
+});
+
+cards.forEach((card, i) => {
+	card.addEventListener("click", () => {
+		updateCarousel(i);
+	});
+});
+
+document.addEventListener("keydown", (e) => {
+	if (e.key === "ArrowUp") {
+		updateCarousel(currentIndex - 1);
+	} else if (e.key === "ArrowDown") {
+		updateCarousel(currentIndex + 1);
+	}
+});
+
+let touchStartX = 0;
+let touchEndX = 0;
+let scrollTimeout;
+let isScrolling = false;
+
+// Scroll event listener
+//if u wnat u can timer to disappear that bottom right scroll button - by gopi
+	
+	
+
+// Add scroll indicator
+function createScrollIndicator() {
+	const indicator = document.createElement('div');
+	indicator.className = 'scroll-indicator';
+	indicator.innerHTML = 'scroll';
+	document.body.appendChild(indicator);
 }
 
-const sync = (event) => {
-  if (
-    !document.startViewTransition ||
-    event.target.controller.view.labelElement.innerText !== 'theme'
-  )
-    return update()
-  document.startViewTransition(() => update())
+// Initialize scroll indicator
+createScrollIndicator();
+
+document.addEventListener("touchstart", (e) => {
+	touchStartX = e.changedTouches[0].screenY;
+});
+
+document.addEventListener("touchend", (e) => {
+	touchEndX = e.changedTouches[0].screenY;
+	handleSwipe();
+});
+
+function handleSwipe() {
+	const swipeThreshold = 50;
+	const diff = touchStartX - touchEndX;
+
+	if (Math.abs(diff) > swipeThreshold) {
+		if (diff > 0) {
+			updateCarousel(currentIndex + 1);
+		} else {
+			updateCarousel(currentIndex - 1);
+		}
+	}
 }
 
-ctrl
-  .addBinding(config, 'muted')
-  .on('change', () => (clickAudio.muted = config.muted))
-
-ctrl
-  .addBinding(config, 'exploded', {
-    label: 'explode',
-  })
-  .on(
-    'change',
-    () => (document.documentElement.dataset.exploded = config.exploded)
-  )
-
-ctrl.addBinding(config, 'theme', {
-  label: 'theme',
-  options: {
-    system: 'system',
-    light: 'light',
-    dark: 'dark',
-  },
-})
-
-let recorder
-const ids = ['one', 'two', 'three']
-
-const recordKey = (config) => (event) => {
-  config.key = event.key
-  ctrl.refresh()
-}
-
-for (const id of ids) {
-  const keyFolder = ctrl.addFolder({ title: `key ${id}`, expanded: false })
-  keyFolder
-    .addBinding(config[id], 'text', {
-      label: 'text',
-    })
-    .on('change', () => {
-      config[id].textElement.innerText = config[id].text
-    })
-  config[id].buttonElement.style.setProperty('--travel', config[id].travel)
-  config[id].buttonElement.style.setProperty(
-    '--saturate',
-    config[id].saturation
-  )
-  config[id].buttonElement.style.setProperty('--hue', config[id].hue)
-  config[id].buttonElement.style.setProperty(
-    '--brightness',
-    config[id].brightness
-  )
-  keyFolder
-    .addBinding(config[id], 'travel', {
-      min: 1,
-      max: 50,
-      step: 1,
-    })
-    .on('change', () => {
-      config[id].buttonElement.style.setProperty('--travel', config[id].travel)
-    })
-  keyFolder
-    .addBinding(config[id], 'hue', {
-      min: 0,
-      max: 360,
-      step: 1,
-    })
-    .on('change', () => {
-      config[id].buttonElement.style.setProperty('--hue', config[id].hue)
-    })
-  keyFolder
-    .addBinding(config[id], 'saturation', {
-      min: 0,
-      max: 2,
-      step: 0.1,
-    })
-    .on('change', () => {
-      config[id].buttonElement.style.setProperty(
-        '--saturate',
-        config[id].saturation
-      )
-    })
-  keyFolder
-    .addBinding(config[id], 'brightness', {
-      min: 0,
-      max: 2,
-      step: 0.1,
-    })
-    .on('change', () => {
-      config[id].buttonElement.style.setProperty(
-        '--brightness',
-        config[id].brightness
-      )
-    })
-  keyFolder.addBinding(config[id], 'key', {
-    disabled: true,
-  })
-  keyFolder.addButton({ title: 'Record Key' }).on('click', () => {
-    if (recorder) window.removeEventListener('keypress', recorder)
-    recorder = recordKey(config[id])
-    window.addEventListener('keypress', recorder, { once: true })
-  })
-  config[id].buttonElement.addEventListener('pointerdown', () => {
-    if (!config.muted) {
-      clickAudio.currentTime = 0
-      clickAudio.play()
-    }
-  })
-}
-
-// handle the key bindings
-window.addEventListener('keydown', (event) => {
-  for (const id of ids) {
-    if (event.key === config[id].key) {
-      config[id].buttonElement.dataset.pressed = true
-      if (!config.muted) {
-        clickAudio.currentTime = 0
-        clickAudio.play()
-      }
-    }
-  }
-})
-window.addEventListener('keyup', (event) => {
-  for (const id of ids) {
-    if (event.key === config[id].key)
-      config[id].buttonElement.dataset.pressed = false
-  }
-})
-
-ctrl.on('change', sync)
-update()
-
-document.querySelector('.keypad').style.setProperty('opacity', 1)
-
-document.querySelector('form').addEventListener('submit', event => event.preventDefault())
+updateCarousel(0);
